@@ -161,14 +161,13 @@ const cost=x=>Math.floor(x.c*Math.pow(1.18,st.cnt[x.id]||0));
 
 // Универсальный показ рекламы: AdsGram если задан blockId, иначе тестовый режим
 let AdController = null;
-if (window.Adsgram && ADSGRAM_BLOCK_ID) {
-  try { AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }); } catch(e) {}
-}
-
 function reward(cb){
   adOn=true;
+  if(!AdController && window.Adsgram && ADSGRAM_BLOCK_ID){
+    try { AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }); } catch(e) {}
+  }
   if(AdController){
-    AdController.show().then(()=>{ adOn=false; cb(); }).catch(()=>{ adOn=false; });
+    AdController.show().then(()=>{ adOn=false; cb(); }).catch(()=>{ adOn=false; cb(); });
   } else {
     setTimeout(()=>{ cb(); adOn=false; }, 250);
   }
