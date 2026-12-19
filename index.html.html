@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Cyber Farm Tycoon</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!-- Для подключения реальной рекламы AdsGram раскомментируй строку ниже и вставь свой blockId в коде:
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+-->
+<style>
+:root{--bg:#0b0f19;--card:#131b2e;--acc:#00f5d4;--acc2:#9b5de5;--gold:#fee440;--txt:#f1f5f9;--mut:#94a3b8}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top,#16213e,var(--bg));color:var(--txt);min-height:100vh;display:flex;justify-content:center}
+.app{width:100%;max-width:500px;padding:14px;display:flex;flex-direction:column;gap:11px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut)}
+.btn-top{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);color:var(--txt);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:600}
+.hdr{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center}
+.money{font-size:28px;font-weight:800;color:var(--acc)}
+.sub{font-size:12px;color:var(--mut)}
+.badge{background:rgba(155,93,229,.2);border:1px solid var(--acc2);padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;color:#d8b4fe}
+.zone{background:linear-gradient(145deg,#16223b,#0f172a);border:2px solid rgba(0,245,212,.3);border-radius:20px;padding:20px 14px;text-align:center;cursor:pointer;position:relative;overflow:hidden;transition:transform .07s}
+.zone:active{transform:scale(.97)}
+.core{width:84px;height:84px;margin:0 auto 8px;border-radius:50%;background:radial-gradient(circle,var(--acc),#0284c7);display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:0 0 25px rgba(0,245,212,.45)}
+.ads{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-ad{background:linear-gradient(135deg,#f59e0b,#d97706);color:#111827;border:none;border-radius:12px;padding:10px 8px;font-weight:800;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btn-invite{background:linear-gradient(135deg,#0088cc,#00aaff);color:#fff;border:none;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.shop{display:flex;flex-direction:column;gap:8px}
+.item{background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.info{display:flex;align-items:center;gap:10px}
+.icon{font-size:25px;width:34px;text-align:center}
+.name{font-weight:700;font-size:14px}
+.buy{background:var(--acc);color:#062825;border:none;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer;min-width:88px}
+.buy:disabled{background:#1e293b;color:#64748b;cursor:not-allowed}
+.prest{background:rgba(155,93,229,.12);border:1px dashed var(--acc2);border-radius:14px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center}
+.btn-p{background:var(--acc2);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;font-size:12px;cursor:pointer}
+.btn-p:disabled{opacity:.4;cursor:not-allowed}
+.flt{position:absolute;pointer-events:none;font-weight:800;color:var(--gold);animation:up .75s ease-out forwards;font-size:18px}
+@keyframes up{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-45px) scale(1.2)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <button class="btn-top" id="langBtn">🌐 RU</button>
+    <span id="userLabel" style="font-weight:600;color:var(--acc)"></span>
+    <button class="btn-top" id="muteBtn">🔊 Звук: ВКЛ</button>
+  </div>
+  <div class="hdr">
+    <div><div class="money" id="mDisp">$0</div><div class="sub" id="statsSub"></div></div>
+    <div class="badge" id="multB">x1.0</div>
+  </div>
+  <div class="zone" id="zone"><div class="core">⚡</div><div style="font-weight:700" id="tapTitle"></div><div class="sub" id="tapSub"></div></div>
+  <div class="ads">
+    <button class="btn-ad" id="adBoost"><span id="bTitle"></span><span style="font-size:11px;font-weight:600" id="bTxt"></span></button>
+    <button class="btn-ad" id="adCash"><span id="gTitle"></span><span style="font-size:11px;font-weight:600" id="gTxt"></span></button>
+  </div>
+  <button class="btn-invite" id="inviteBtn">
+    <span id="invTitle">👥 Пригласить друга</span>
+    <span style="font-size:12px;background:rgba(0,0,0,.25);padding:3px 8px;border-radius:8px" id="invBonus">+10% навсегда</span>
+  </button>
+  <div class="shop" id="shop"></div>
+  <div class="prest">
+    <div><div style="font-weight:700;font-size:14px" id="pTitle"></div><div class="sub" id="pInfo"></div></div>
+    <button class="btn-p" id="pBtn" disabled></button>
+  </div>
+</div>
+<script>
+// === НАСТРОЙКИ TELEGRAM MINI APP ===
+const BOT_USERNAME = "your_bot_username"; // Впиши сюда username своего бота без @ (например, cyber_farm_bot)
+const ADSGRAM_BLOCK_ID = ""; // Впиши сюда ID блока из кабинета AdsGram (когда зарегистрируешься)
+
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  if (tg.setHeaderColor) tg.setHeaderColor('#0b0f19');
+  if (tg.setBackgroundColor) tg.setBackgroundColor('#0b0f19');
+}
+
+const I18N={
+  ru:{
+    langBtn:'🌐 RU',sndOn:'🔊 Звук: ВКЛ',sndOff:'🔇 Звук: ВЫКЛ',
+    inc:'Доход',sec:'сек',clk:'Клик',
+    tapT:'Запустить вычисления',tapS:'Тапай по ядру для заработка',
+    bT:'🚀 x2 Доход (60с)',wAd:'Смотреть рекламу',act:'Активно',
+    gT:'💰 Грант инвестора',forAd:'за рекламу',
+    invT:'👥 Пригласить друга',invB:'+10% к доходу',
+    shareMsg:'⚡ Зацени мою кибер-ферму! Тапай и строй свою IT-империю в Telegram:',
+    pT:'✨ Ребрендинг (Престиж)',pBtn:'Сбросить',
+    pReady:'Готово! Бонус',pProg:'Прогресс',
+    items:{gpu:'Б/у Видеокарта',rig:'Домашняя стойка',node:'Облачный узел',ai:'ИИ-Кластер',qnt:'Квантовое ядро'}
+  },
+  en:{
+    langBtn:'🌐 EN',sndOn:'🔊 Sound: ON',sndOff:'🔇 Sound: OFF',
+    inc:'Income',sec:'sec',clk:'Click',
+    tapT:'Run Compute Batch',tapS:'Tap the core to mine cash',
+    bT:'🚀 x2 Income (60s)',wAd:'Watch Ad',act:'Active',
+    gT:'💰 Investor Grant',forAd:'for Ad',
+    invT:'👥 Invite a Friend',invB:'+10% Income',
+    shareMsg:'⚡ Check out my Cyber Farm! Tap and build your tech empire in Telegram:',
+    pT:'✨ Rebranding (Prestige)',pBtn:'Reset',
+    pReady:'Ready! Bonus',pProg:'Progress',
+    items:{gpu:'Used GPU',rig:'Home Server Rig',node:'Cloud Node',ai:'AI Cluster',qnt:'Quantum Core'}
+  }
+};
+
+let ctx=null,muted=false,adOn=false;
+function sfx(type){
+  if(muted||adOn||document.hidden)return;
+  try{
+    if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state==='suspended')ctx.resume();
+    let t=ctx.currentTime;
+    const note=(f1,f2,dur,vol,oscType,delay=0)=>{
+      let o=ctx.createOscillator(),g=ctx.createGain();
+      o.type=oscType;o.frequency.setValueAtTime(f1,t+delay);
+      if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+delay+dur);
+      g.gain.setValueAtTime(0.001,t+delay);
+      g.gain.linearRampToValueAtTime(vol,t+delay+0.01);
+      g.gain.exponentialRampToValueAtTime(0.001,t+delay+dur);
+      o.connect(g);g.connect(ctx.destination);
+      o.start(t+delay);o.stop(t+delay+dur);
+    };
+    if(type==='tap'){let p=260+Math.random()*70;note(p,p*1.65,0.075,0.12,'sine',0);}
+    else if(type==='buy'){note(523.25,null,0.09,0.1,'triangle',0);note(659.25,null,0.14,0.1,'triangle',0.055);}
+    else if(type==='coin'){note(987.77,null,0.08,0.09,'sine',0);note(1318.51,null,0.22,0.11,'sine',0.065);}
+    else if(type==='prestige'){[330,440,554.37,659.25].forEach((f,i)=>note(f,f*1.02,0.35,0.08,'sine',i*0.07));}
+  }catch(e){}
+}
+function haptic(style='light'){
+  try{if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred(style)}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(ctx)(document.hidden?ctx.suspend():(!muted&&!adOn&&ctx.resume()))});
+
+const ITEMS=[
+  {id:'gpu',ic:'📼',c:15,inc:1,clk:1},
+  {id:'rig',ic:'🖥️',c:120,inc:8,clk:4},
+  {id:'node',ic:'☁️',c:950,inc:55,clk:20},
+  {id:'ai',ic:'🧠',c:6500,inc:340,clk:110},
+  {id:'qnt',ic:'⚛️',c:42000,inc:2100,clk:650}
+];
+
+let st={m:0,tot:0,p:0,bst:0,refs:0,lang:null,cnt:{}};
+try{let s=JSON.parse(localStorage.getItem('ct_tma_v1'));if(s)st={...st,...s}}catch(e){}
+
+const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+if(tgUser && tgUser.first_name){
+  document.getElementById('userLabel').textContent = '👤 ' + tgUser.first_name;
+}
+if(!st.lang){
+  let code = (tgUser && tgUser.language_code) || navigator.language || 'ru';
+  st.lang = code.toLowerCase().startsWith('ru') ? 'ru' : 'en';
+}
+
+const save=()=>{try{localStorage.setItem('ct_tma_v1',JSON.stringify(st))}catch(e){}};
+const fmt=n=>{if(n<1000)return'$'+Math.floor(n);let u=['K','M','B','T'],i=-1;while(n>=1000&&i<3){n/=1000;i++}return'$'+n.toFixed(2)+u[i]};
+const mult=()=>(1 + st.p*0.5 + st.refs*0.1)*(st.bst>0?2:1);
+const inc=()=>ITEMS.reduce((a,x)=>a+x.inc*(st.cnt[x.id]||0),0)*mult();
+const clk=()=>(1+ITEMS.reduce((a,x)=>a+x.clk*(st.cnt[x.id]||0),0))*mult();
+const cost=x=>Math.floor(x.c*Math.pow(1.18,st.cnt[x.id]||0));
+
+// Универсальный показ рекламы: AdsGram если задан blockId, иначе тестовый режим
+let AdController = null;
+if (window.Adsgram && ADSGRAM_BLOCK_ID) {
+  try { AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }); } catch(e) {}
+}
+
+function reward(cb){
+  adOn=true;
+  if(AdController){
+    AdController.show().then(()=>{ adOn=false; cb(); }).catch(()=>{ adOn=false; });
+  } else {
+    setTimeout(()=>{ cb(); adOn=false; }, 250);
+  }
+}
+
+document.getElementById('muteBtn').onclick=()=>{muted=!muted;render()};
+document.getElementById('langBtn').onclick=()=>{st.lang=st.lang==='ru'?'en':'ru';sfx('tap');haptic('light');save();render()};
+
+const zone=document.getElementById('zone');
+zone.onclick=e=>{
+  let g=clk();st.m+=g;st.tot+=g;sfx('tap');haptic('light');
+  let r=zone.getBoundingClientRect(),d=document.createElement('div');
+  d.className='flt';d.textContent='+'+fmt(g);
+  d.style.left=(e.clientX-r.left-18)+'px';d.style.top=(e.clientY-r.top-12)+'px';
+  zone.appendChild(d);setTimeout(()=>d.remove(),750);render();
+};
+
+document.getElementById('adBoost').onclick=()=>reward(()=>{st.bst+=60;sfx('coin');haptic('medium');render()});
+document.getElementById('adCash').onclick=()=>reward(()=>{let g=Math.max(50,Math.floor(inc()*35+clk()*20));st.m+=g;st.tot+=g;sfx('coin');haptic('medium');render()});
+
+document.getElementById('inviteBtn').onclick=()=>{
+  const L = I18N[st.lang] || I18N.ru;
+  const uid = tgUser ? tgUser.id : 'guest';
+  const appUrl = `https://t.me/${BOT_USERNAME}?startapp=ref_${uid}`;
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(appUrl)}&text=${encodeURIComponent(L.shareMsg)}`;
+  st.refs = Math.min(20, (st.refs || 0) + 1);
+  sfx('coin'); haptic('medium'); save(); render();
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(shareUrl);
+  else window.open(shareUrl, '_blank');
+};
+
+document.getElementById('pBtn').onclick=()=>{
+  if(st.tot<10000)return;
+  st.p++;st.m=0;st.tot=0;st.cnt={};
+  sfx('prestige');haptic('heavy');save();render();
+};
+
+const shop=document.getElementById('shop');
+ITEMS.forEach(x=>{
+  let row=document.createElement('div');row.className='item';
+  row.innerHTML='<div class="info"><div class="icon">'+x.ic+'</div><div><div class="name"><span id="n_'+x.id+'"></span> <span id="c_'+x.id+'" style="color:var(--acc)">x0</span></div><div class="sub" id="d_'+x.id+'"></div></div></div><button class="buy" id="b_'+x.id+'"></button>';
+  shop.appendChild(row);
+  document.getElementById('b_'+x.id).onclick=()=>{
+    let pr=cost(x);
+    if(st.m>=pr){st.m-=pr;st.cnt[x.id]=(st.cnt[x.id]||0)+1;sfx('buy');haptic('medium');save();render()}
+  };
+});
+
+function render(){
+  const L=I18N[st.lang]||I18N.ru;
+  document.documentElement.lang=st.lang;
+  document.getElementById('langBtn').textContent=L.langBtn;
+  document.getElementById('muteBtn').textContent=muted?L.sndOff:L.sndOn;
+  document.getElementById('mDisp').textContent=fmt(st.m);
+  document.getElementById('statsSub').textContent=L.inc+': '+fmt(inc())+'/'+L.sec+' · '+L.clk+': '+fmt(clk());
+  document.getElementById('multB').textContent='x'+mult().toFixed(1);
+  document.getElementById('tapTitle').textContent=L.tapT;
+  document.getElementById('tapSub').textContent=L.tapS;
+  document.getElementById('bTitle').textContent=L.bT;
+  document.getElementById('gTitle').textContent=L.gT;
+  document.getElementById('invTitle').textContent=L.invT + (st.refs>0 ? ` (${st.refs})` : '');
+  document.getElementById('invBonus').textContent=L.invB;
+  let g=Math.max(50,Math.floor(inc()*35+clk()*20));
+  document.getElementById('gTxt').textContent='+'+fmt(g)+' '+L.forAd;
+  document.getElementById('bTxt').textContent=st.bst>0?L.act+': '+st.bst+'s':L.wAd;
+  ITEMS.forEach(x=>{
+    let pr=cost(x),b=document.getElementById('b_'+x.id);
+    document.getElementById('n_'+x.id).textContent=L.items[x.id];
+    document.getElementById('d_'+x.id).textContent='+'+fmt(x.inc)+'/'+L.sec[0]+' · +'+fmt(x.clk)+' '+L.clk.toLowerCase();
+    document.getElementById('c_'+x.id).textContent='x'+(st.cnt[x.id]||0);
+    b.textContent=fmt(pr);b.disabled=st.m<pr;
+  });
+  let ok=st.tot>=10000;
+  document.getElementById('pTitle').textContent=L.pT;
+  document.getElementById('pBtn').textContent=L.pBtn;
+  document.getElementById('pBtn').disabled=!ok;
+  document.getElementById('pInfo').textContent=ok?L.pReady+': x'+(1+(st.p+1)*0.5+st.refs*0.1).toFixed(1):L.pProg+': '+fmt(st.tot)+' / $10.00K';
+}
+setInterval(()=>{let v=inc()/10;if(v>0){st.m+=v;st.tot+=v}render()},100);
+setInterval(()=>{if(st.bst>0)st.bst--;save()},1000);
+render();
+</script>
+</body>
+</html>
