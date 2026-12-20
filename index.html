@@ -8,6 +8,29 @@
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
 
 <style>
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card);padding:5px;border-radius:14px;border:1px solid rgba(255,255,255,.08)}
+.tab-btn{background:transparent;border:none;color:var(--mut);padding:9px;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;transition:.15s}
+.tab-btn.active{background:rgba(0,245,212,.15);color:var(--acc);border:1px solid rgba(0,245,212,.3)}
+.view{display:flex;flex-direction:column;gap:11px}
+.view.hidden{display:none}
+.crash-box{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.crash-hist{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.ch-pill{font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.06);white-space:nowrap}
+.ch-low{color:#f87171;background:rgba(248,113,113,.14)}
+.ch-high{color:#34d399;background:rgba(52,211,153,.14)}
+.crash-screen{position:relative;height:175px;background:#0a0e17;border:1px solid rgba(0,245,212,.25);border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.crash-screen canvas{position:absolute;inset:0;width:100%;height:100%}
+.crash-mult{position:relative;z-index:2;font-size:40px;font-weight:900;letter-spacing:-1px;text-shadow:0 4px 18px rgba(0,0,0,.7)}
+.crash-msg{position:absolute;bottom:10px;z-index:2;font-size:12px;font-weight:700;color:var(--mut)}
+.bet-row{display:flex;gap:8px;align-items:center}
+.bet-inp{flex:1;background:#0a0e17;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 12px;color:var(--txt);font-size:15px;font-weight:700;outline:none;user-select:text}
+.bet-inp:focus{border-color:var(--acc)}
+.q-bets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.q-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--txt);border-radius:8px;padding:6px;font-size:12px;font-weight:700;cursor:pointer}
+.crash-act{width:100%;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:800;cursor:pointer}
+.act-start{background:var(--acc);color:#062825}
+.act-cash{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 0 20px rgba(34,197,94,.4)}
+.act-wait{background:#1e293b;color:#64748b;cursor:not-allowed}
 :root{--bg:#0b0f19;--card:#131b2e;--acc:#00f5d4;--acc2:#9b5de5;--gold:#fee440;--txt:#f1f5f9;--mut:#94a3b8}
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top,#16213e,var(--bg));color:var(--txt);min-height:100vh;display:flex;justify-content:center}
@@ -49,6 +72,11 @@ body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-g
     <div><div class="money" id="mDisp">$0</div><div class="sub" id="statsSub"></div></div>
     <div class="badge" id="multB">x1.0</div>
   </div>
+  <div class="tabs">
+  <button class="tab-btn active" id="tabFarm">⛏️ Ферма</button>
+  <button class="tab-btn" id="tabCrash">📈 Краш</button>
+</div>
+<div class="view" id="viewFarm">
   <div class="zone" id="zone"><div class="core">⚡</div><div style="font-weight:700" id="tapTitle"></div><div class="sub" id="tapSub"></div></div>
   <div class="ads">
     <button class="btn-ad" id="adBoost"><span id="bTitle"></span><span style="font-size:11px;font-weight:600" id="bTxt"></span></button>
@@ -62,6 +90,26 @@ body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-g
   <div class="prest">
     <div><div style="font-weight:700;font-size:14px" id="pTitle"></div><div class="sub" id="pInfo"></div></div>
     <button class="btn-p" id="pBtn" disabled></button>
+  </div>
+</div>
+  </div>
+<div class="view hidden" id="viewCrash">
+  <div class="crash-box">
+    <div class="crash-hist" id="crashHist"></div>
+    <div class="crash-screen">
+      <canvas id="crashCanvas"></canvas>
+      <div class="crash-mult" id="crashMult">1.00x</div>
+      <div class="crash-msg" id="crashMsg">Сделай ставку и запусти график</div>
+    </div>
+    <div class="bet-row">
+      <input type="number" class="bet-inp" id="betInput" value="10" min="1" step="1">
+    </div>
+    <div class="q-bets">
+      <button class="q-btn" id="bet10">10%</button>
+      <button class="q-btn" id="bet50">50%</button>
+      <button class="q-btn" id="betMax">MAX</button>
+    </div>
+    <button class="crash-act act-start" id="crashBtn">Старт</button>
   </div>
 </div>
 <script>
@@ -249,6 +297,94 @@ function render(){
 setInterval(()=>{let v=inc()/10;if(v>0){st.m+=v;st.tot+=v}render()},100);
 setInterval(()=>{if(st.bst>0)st.bst--;save()},1000);
 render();
+  (function initCrashModule(){
+  const tabFarm=document.getElementById('tabFarm'), tabCrash=document.getElementById('tabCrash');
+  const viewFarm=document.getElementById('viewFarm'), viewCrash=document.getElementById('viewCrash');
+  const betInp=document.getElementById('betInput'), crashBtn=document.getElementById('crashBtn');
+  const crashMultEl=document.getElementById('crashMult'), crashMsgEl=document.getElementById('crashMsg');
+  const canvas=document.getElementById('crashCanvas'), c2d=canvas.getContext('2d');
+  let crState='idle', crBet=10, crMult=1.00, crTarget=1.00, crStartTs=0, crHistory=[1.42, 3.15, 1.08, 5.60, 1.85];
+
+  const isEn=()=>st.lang==='en';
+  const renderHist=()=>{
+    document.getElementById('crashHist').innerHTML=crHistory.map(v=>`<span class="ch-pill ${v>=2?'ch-high':'ch-low'}">${v.toFixed(2)}x</span>`).join('');
+  };
+  const drawCrash=()=>{
+    const w=canvas.width=canvas.offsetWidth||440, h=canvas.height=canvas.offsetHeight||175;
+    c2d.clearRect(0,0,w,h);
+    c2d.strokeStyle='rgba(255,255,255,0.05)'; c2d.lineWidth=1;
+    for(let i=1;i<4;i++){c2d.beginPath();c2d.moveTo(0,(h/4)*i);c2d.lineTo(w,(h/4)*i);c2d.stroke();}
+    if(crState==='idle')return;
+    const prog=Math.min(1,(crMult-1)/4), endX=20+prog*(w-40), endY=h-20-Math.min(1,(crMult-1)/5)*(h-45);
+    c2d.beginPath(); c2d.moveTo(20,h-20); c2d.quadraticCurveTo(endX*0.5,h-20,endX,endY);
+    c2d.strokeStyle=crState==='crashed'?'#f87171':'#00f5d4'; c2d.lineWidth=4; c2d.stroke();
+  };
+  const syncCrashUI=()=>{
+    tabFarm.textContent=isEn()?'⛏️ Farm':'⛏️ Ферма';
+    tabCrash.textContent=isEn()?'📈 Crash':'📈 Краш';
+    if(crState==='idle'){
+      let b=Math.floor(Number(betInp.value)||0);
+      crashBtn.className='crash-act act-start';
+      crashBtn.textContent=isEn()?'Place Bet':'Сделать ставку';
+      crashBtn.disabled=(b<1||b>st.m);
+    }else if(crState==='running'){
+      crashBtn.className='crash-act act-cash';
+      crashBtn.textContent=(isEn()?'Cash Out ':'Забрать ')+fmt(Math.floor(crBet*crMult));
+      crashBtn.disabled=false;
+    }else{
+      crashBtn.className='crash-act act-wait';
+      crashBtn.textContent=isEn()?'Crashed...':'Обвал...';
+      crashBtn.disabled=true;
+    }
+  };
+
+  tabFarm.onclick=()=>{tabFarm.classList.add('active');tabCrash.classList.remove('active');viewFarm.classList.remove('hidden');viewCrash.classList.add('hidden');sfx('tap');};
+  tabCrash.onclick=()=>{tabCrash.classList.add('active');tabFarm.classList.remove('active');viewCrash.classList.remove('hidden');viewFarm.classList.add('hidden');sfx('tap');drawCrash();};
+  document.getElementById('bet10').onclick=()=>{if(crState==='idle'){betInp.value=Math.max(1,Math.floor(st.m*0.1));syncCrashUI();}};
+  document.getElementById('bet50').onclick=()=>{if(crState==='idle'){betInp.value=Math.max(1,Math.floor(st.m*0.5));syncCrashUI();}};
+  document.getElementById('betMax').onclick=()=>{if(crState==='idle'){betInp.value=Math.max(1,Math.floor(st.m));syncCrashUI();}};
+  betInp.oninput=syncCrashUI;
+
+  crashBtn.onclick=()=>{
+    if(crState==='idle'){
+      let b=Math.floor(Number(betInp.value)||0);
+      if(b<1||b>st.m)return;
+      st.m-=b; crBet=b; crMult=1.00;
+      const r=Math.random();
+      crTarget=r<0.04?1.00:Math.max(1.01,Math.floor((0.96/(1-r))*100)/100);
+      crState='running'; crStartTs=performance.now();
+      sfx('tap'); haptic('medium'); save(); render(); syncCrashUI();
+    }else if(crState==='running'){
+      let win=Math.floor(crBet*crMult);
+      st.m+=win; st.tot+=Math.max(0,win-crBet);
+      crHistory.unshift(crTarget); if(crHistory.length>8)crHistory.pop();
+      crState='idle'; crashMultEl.style.color='#34d399';
+      crashMsgEl.textContent=(isEn()?'CASHED OUT: ':'ЗАБРАНО: ')+fmt(win)+' ('+crMult.toFixed(2)+'x)';
+      sfx('coin'); haptic('heavy'); save(); renderHist(); render(); syncCrashUI();
+    }
+  };
+
+  function loop(now){
+    if(crState==='running'){
+      crMult=Math.pow(Math.E,0.14*((now-crStartTs)/1000));
+      if(crMult>=crTarget){
+        crMult=crTarget; crState='crashed';
+        crHistory.unshift(crTarget); if(crHistory.length>8)crHistory.pop();
+        crashMultEl.textContent=crTarget.toFixed(2)+'x'; crashMultEl.style.color='#f87171';
+        crashMsgEl.textContent=(isEn()?'CRASHED AT ':'ОБВАЛ НА ')+crTarget.toFixed(2)+'x';
+        haptic('heavy'); renderHist(); drawCrash(); syncCrashUI();
+        setTimeout(()=>{if(crState==='crashed'){crState='idle';crashMultEl.style.color='var(--txt)';crashMsgEl.textContent=isEn()?'Place a bet and launch the chart':'Сделай ставку и запусти график';syncCrashUI();}},1700);
+      }else{
+        crashMultEl.textContent=crMult.toFixed(2)+'x'; crashMultEl.style.color='var(--acc)';
+        crashMsgEl.textContent=isEn()?'Chart rising! Cash out in time':'График растёт! Успей забрать';
+        drawCrash(); syncCrashUI();
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  setInterval(syncCrashUI,200);
+  renderHist(); syncCrashUI(); requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>
