@@ -341,7 +341,7 @@ function render(){
 setInterval(()=>{let v=inc()/10;if(v>0){st.m+=v;st.tot+=v}render()},100);
 setInterval(()=>{if(st.bst>0)st.bst--;save()},1000);
 render();
-  (function initCrashModule(){
+ ;(function initCrashModule(){
   const tabFarm=document.getElementById('tabFarm'), tabCrash=document.getElementById('tabCrash');
   const viewFarm=document.getElementById('viewFarm'), viewCrash=document.getElementById('viewCrash');
   const betInp=document.getElementById('betInput'), crashBtn=document.getElementById('crashBtn');
