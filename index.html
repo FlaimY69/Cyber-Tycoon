@@ -200,7 +200,7 @@ document.getElementById('inviteBtn').onclick=()=>{
 };
 
 document.getElementById('pBtn').onclick=()=>{
-  if(st.tot<10000)return;
+  if(st.tot<Math.floor(10000 * Math.pow(10, st.p)))return;
   st.p++;st.m=0;st.tot=0;st.cnt={};
   sfx('prestige');haptic('heavy');save();render();
 };
@@ -240,11 +240,11 @@ function render(){
     document.getElementById('c_'+x.id).textContent='x'+(st.cnt[x.id]||0);
     b.textContent=fmt(pr);b.disabled=st.m<pr;
   });
-  let ok=st.tot>=10000;
+  let pReq=Math.floor(10000*Math.pow(10,st.p)),ok=st.tot>=pReq;
   document.getElementById('pTitle').textContent=L.pT;
   document.getElementById('pBtn').textContent=L.pBtn;
   document.getElementById('pBtn').disabled=!ok;
-  document.getElementById('pInfo').textContent=ok?L.pReady+': x'+(1+(st.p+1)*0.5+st.refs*0.1).toFixed(1):L.pProg+': '+fmt(st.tot)+' / $10.00K';
+  document.getElementById('pInfo').textContent=ok?L.pReady+': x'+(1+(st.p+1)*0.5+st.refs*0.1).toFixed(1):L.pProg+': '+fmt(st.tot)+' / '+fmt(pReq);
 }
 setInterval(()=>{let v=inc()/10;if(v>0){st.m+=v;st.tot+=v}render()},100);
 setInterval(()=>{if(st.bst>0)st.bst--;save()},1000);
