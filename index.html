@@ -364,10 +364,9 @@ document.getElementById('adCash').onclick=()=>reward(()=>{let g=Math.max(50,Math
 
 document.getElementById('inviteBtn').onclick=()=>{
   const L = I18N[st.lang] || I18N.ru;
-  const uid = tgUser ? tgUser.id : 'guest';
+  const uid = getTgUser() ? getTgUser().id : 'guest';
   const appUrl = `https://t.me/${BOT_USERNAME}/play?startapp=ref_${uid}`;
   const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(appUrl)}&text=${encodeURIComponent(L.shareMsg)}`;
-  st.refs = Math.min(20, (st.refs || 0) + 1);
   sfx('coin'); haptic('medium'); save(); render();
   if (tg && tg.openTelegramLink) tg.openTelegramLink(shareUrl);
   else window.open(shareUrl, '_blank');
@@ -420,7 +419,7 @@ function render(){
   document.getElementById('pBtn').disabled=!ok;
   document.getElementById('pInfo').textContent=ok?L.pReady+': x'+(1+(st.p+1)*0.5+st.refs*0.1).toFixed(1):L.pProg+': '+fmt(st.m)+' / '+fmt(pReq);
 }
-setInterval(()=>{let v=inc()/10;if(v>0){st.m+=v;st.tot+=v}render()},100);
+setInterval(()=>{if(document.hidden)return;let v=inc()/10;if(v>0){st.m+=v;st.tot+=v;render()}},100);
 setInterval(()=>{if(st.bst>0)st.bst--;save()},1000);
 render();
  ;(function initCrashModule(){
