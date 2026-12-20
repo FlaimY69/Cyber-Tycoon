@@ -249,7 +249,7 @@ const save = () => {
   try { localStorage.setItem('ct_tma_v1', JSON.stringify(st)); } catch(e) {}
   dirty = true;
   if (!sbTimer) {
-    sbTimer = setTimeout(() => { sbTimer = null; pushToCloud(); }, 1000);
+    sbTimer = setTimeout(() => { sbTimer = null; pushToCloud(); }, 300);
   }
 };
 
@@ -280,21 +280,24 @@ function pullFromCloud(isFirst) {
   return true;
 }
 
-let tries = 0;
-const initSync = setInterval(() => {
-  tries++;
-  if (pullFromCloud(true) || tries > 20) {
-    if (tries > 20) cloudChecked = true;
-    clearInterval(initSync);
-  }
-}, 250);
+if (!pullFromCloud(true)) {
+  let tries = 0;
+  const initSync = setInterval(() => {
+    tries++;
+    if (pullFromCloud(true) || tries > 20) {
+      if (tries > 20) cloudChecked = true;
+      clearInterval(initSync);
+    }
+  }, 150);
+}
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && dirty) pushToCloud();
   else if (!document.hidden && cloudChecked) pullFromCloud(false);
 });
 window.addEventListener('beforeunload', () => { if (dirty) pushToCloud(); });
-setInterval(() => { if (dirty) pushToCloud(); }, 3000);
+setInterval(() => { if (dirty) pushToCloud(); }, 1500);
+setInterval(() => { if (!document.hidden && cloudChecked && !dirty) pullFromCloud(false); }, 2000);
 
 const fmt=n=>{if(n<1000)return'$'+Math.floor(n);let u=['K','M','B','T'],i=-1;while(n>=1000&&i<3){n/=1000;i++}return'$'+n.toFixed(2)+u[i]};
 const mult=()=>(1 + st.p*0.5 + st.refs*0.1)*(st.bst>0?2:1);
