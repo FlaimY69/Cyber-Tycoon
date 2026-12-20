@@ -191,7 +191,7 @@ document.getElementById('adCash').onclick=()=>reward(()=>{let g=Math.max(50,Math
 document.getElementById('inviteBtn').onclick=()=>{
   const L = I18N[st.lang] || I18N.ru;
   const uid = tgUser ? tgUser.id : 'guest';
-  const appUrl = `https://t.me/${BOT_USERNAME}?startapp=ref_${uid}`;
+  const appUrl = `https://t.me/${BOT_USERNAME}/play?startapp=ref_${uid}`;
   const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(appUrl)}&text=${encodeURIComponent(L.shareMsg)}`;
   st.refs = Math.min(20, (st.refs || 0) + 1);
   sfx('coin'); haptic('medium'); save(); render();
