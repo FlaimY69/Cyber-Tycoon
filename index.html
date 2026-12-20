@@ -216,7 +216,6 @@ const save = () => {
       method: 'POST',
       headers: {
         'apikey': SB_KEY,
-        'Authorization': `Bearer ${SB_KEY}`,
         'Content-Type': 'application/json',
         'Prefer': 'resolution=merge-duplicates'
       },
@@ -228,7 +227,18 @@ const save = () => {
         data: st,
         updated_at: new Date().toISOString()
       })
-    }).catch(() => {});
+    }).then(async r => {
+      const lbl = document.getElementById('userLabel');
+      if (r.ok) {
+        lbl.textContent = '👤 ' + (u.first_name || 'Player') + ' ✅';
+      } else {
+        const err = await r.text();
+        lbl.textContent = '❌ ' + r.status + ': ' + err.slice(0, 35);
+      }
+    }).catch(e => {
+      document.getElementById('userLabel').textContent = '❌ Net: ' + e.message;
+    });
+
   }, 2000);
 };
 
