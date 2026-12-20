@@ -245,51 +245,6 @@ if (UID) {
   }).catch(() => { cloudLoaded = true; });
   setInterval(save, 5000);
 }
-const UID = tgUser && tgUser.id ? String(tgUser.id) : null;
-const UNAME = tgUser ? (tgUser.username || tgUser.first_name || 'Player') : 'Guest';
-
-let sbTimer = null;
-const save = () => {
-  try { localStorage.setItem('ct_tma_v1', JSON.stringify(st)); } catch(e) {}
-  if (!UID || sbTimer) return;
-  sbTimer = setTimeout(() => {
-    sbTimer = null;
-    fetch(`${SB_URL}/rest/v1/saves?on_conflict=user_id`, {
-      method: 'POST',
-      headers: {
-        'apikey': SB_KEY,
-        'Authorization': `Bearer ${SB_KEY}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'resolution=merge-duplicates'
-      },
-      body: JSON.stringify({
-        user_id: UID,
-        username: UNAME,
-        balance: Math.floor(st.m || 0),
-        prestige: st.p || 0,
-        data: st,
-        updated_at: new Date().toISOString()
-      })
-    }).catch(() => {});
-  }, 2500);
-};
-
-if (UID) {
-  fetch(`${SB_URL}/rest/v1/saves?user_id=eq.${UID}&select=data`, {
-    headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
-  })
-  .then(r => r.json())
-  .then(rows => {
-    if (rows && rows[0] && rows[0].data) {
-      const cloud = rows[0].data;
-      if ((cloud.p || 0) > (st.p || 0) || ((cloud.p || 0) === (st.p || 0) && (cloud.tot || 0) > (st.tot || 0))) {
-        st = { ...st, ...cloud };
-        try { localStorage.setItem('ct_tma_v1', JSON.stringify(st)); } catch(e) {}
-        render();
-      }
-    }
-  }).catch(() => {});
-}
 const fmt=n=>{if(n<1000)return'$'+Math.floor(n);let u=['K','M','B','T'],i=-1;while(n>=1000&&i<3){n/=1000;i++}return'$'+n.toFixed(2)+u[i]};
 const mult=()=>(1 + st.p*0.5 + st.refs*0.1)*(st.bst>0?2:1);
 const inc=()=>ITEMS.reduce((a,x)=>a+x.inc*(st.cnt[x.id]||0),0)*mult();
