@@ -203,7 +203,20 @@ if(!st.lang){
 const SB_URL = "https://qxztqhxhdehhrspvijjn.supabase.co";
 const SB_KEY = "sb_publishable_9nKyrwz50lVaxNt68seLvw_nIuEwiiy";
 
-const getTgUser = () => (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe) ? window.Telegram.WebApp.initDataUnsafe.user : null;
+const getTgUser = () => {
+  try {
+    if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) {
+      return window.Telegram.WebApp.initDataUnsafe.user;
+    }
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const rawData = params.get('tgWebAppData');
+    if (rawData) {
+      const userStr = new URLSearchParams(rawData).get('user');
+      if (userStr) return JSON.parse(userStr);
+    }
+  } catch (e) {}
+  return null;
+};
 
 let sbTimer = null, cloudChecked = false;
 const save = () => {
