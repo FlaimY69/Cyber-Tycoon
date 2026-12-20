@@ -205,6 +205,49 @@ const SB_KEY = "sb_publishable_9nKyrwz50lVaxNt68seLvw_nIuEwiiy";
 const UID = tgUser && tgUser.id ? String(tgUser.id) : null;
 const UNAME = tgUser ? (tgUser.username || tgUser.first_name || 'Player') : 'Guest';
 
+let sbTimer = null, cloudLoaded = !UID;
+const save = () => {
+  try { localStorage.setItem('ct_tma_v1', JSON.stringify(st)); } catch(e) {}
+  if (!UID || !cloudLoaded || sbTimer) return;
+  sbTimer = setTimeout(() => {
+    sbTimer = null;
+    fetch(`${SB_URL}/rest/v1/saves?on_conflict=user_id`, {
+      method: 'POST',
+      headers: {
+        'apikey': SB_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({
+        user_id: UID,
+        username: UNAME,
+        balance: Math.floor(st.m || 0),
+        prestige: st.p || 0,
+        data: st,
+        updated_at: new Date().toISOString()
+      })
+    }).catch(() => {});
+  }, 2000);
+};
+if (UID) {
+  fetch(`${SB_URL}/rest/v1/saves?user_id=eq.${UID}&select=data`, {
+    headers: { 'apikey': SB_KEY }
+  })
+  .then(r => r.json())
+  .then(rows => {
+    if (rows && rows[0] && rows[0].data) {
+      st = { ...st, ...rows[0].data };
+      try { localStorage.setItem('ct_tma_v1', JSON.stringify(st)); } catch(e) {}
+      render();
+    }
+    cloudLoaded = true;
+    save();
+  }).catch(() => { cloudLoaded = true; });
+  setInterval(save, 5000);
+}
+const UID = tgUser && tgUser.id ? String(tgUser.id) : null;
+const UNAME = tgUser ? (tgUser.username || tgUser.first_name || 'Player') : 'Guest';
+
 let sbTimer = null;
 const save = () => {
   try { localStorage.setItem('ct_tma_v1', JSON.stringify(st)); } catch(e) {}
