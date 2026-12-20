@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cyber Farm Tycoon</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script async src="https://telegram.org/js/telegram-web-app.js"></script>
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
 
 <style>
@@ -202,25 +202,27 @@ if(!st.lang){
 
 const SB_URL = "https://qxztqhxhdehhrspvijjn.supabase.co";
 const SB_KEY = "sb_publishable_9nKyrwz50lVaxNt68seLvw_nIuEwiiy";
-const UID = tgUser && tgUser.id ? String(tgUser.id) : null;
-const UNAME = tgUser ? (tgUser.username || tgUser.first_name || 'Player') : 'Guest';
 
-let sbTimer = null, cloudLoaded = !UID;
+const getTgUser = () => (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe) ? window.Telegram.WebApp.initDataUnsafe.user : null;
+
+let sbTimer = null, cloudChecked = false;
 const save = () => {
   try { localStorage.setItem('ct_tma_v1', JSON.stringify(st)); } catch(e) {}
-  if (!UID || !cloudLoaded || sbTimer) return;
+  const u = getTgUser();
+  if (!u || !u.id || !cloudChecked || sbTimer) return;
   sbTimer = setTimeout(() => {
     sbTimer = null;
     fetch(`${SB_URL}/rest/v1/saves?on_conflict=user_id`, {
       method: 'POST',
       headers: {
         'apikey': SB_KEY,
+        'Authorization': `Bearer ${SB_KEY}`,
         'Content-Type': 'application/json',
         'Prefer': 'resolution=merge-duplicates'
       },
       body: JSON.stringify({
-        user_id: UID,
-        username: UNAME,
+        user_id: String(u.id),
+        username: u.username || u.first_name || 'Player',
         balance: Math.floor(st.m || 0),
         prestige: st.p || 0,
         data: st,
@@ -229,9 +231,13 @@ const save = () => {
     }).catch(() => {});
   }, 2000);
 };
-if (UID) {
-  fetch(`${SB_URL}/rest/v1/saves?user_id=eq.${UID}&select=data`, {
-    headers: { 'apikey': SB_KEY }
+
+function syncCloud() {
+  const u = getTgUser();
+  if (!u || !u.id) return false;
+  document.getElementById('userLabel').textContent = '👤 ' + (u.first_name || 'Player');
+  fetch(`${SB_URL}/rest/v1/saves?user_id=eq.${u.id}&select=data`, {
+    headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
   })
   .then(r => r.json())
   .then(rows => {
@@ -240,11 +246,21 @@ if (UID) {
       try { localStorage.setItem('ct_tma_v1', JSON.stringify(st)); } catch(e) {}
       render();
     }
-    cloudLoaded = true;
+    cloudChecked = true;
     save();
-  }).catch(() => { cloudLoaded = true; });
-  setInterval(save, 5000);
+  }).catch(() => { cloudChecked = true; });
+  return true;
 }
+
+let tries = 0;
+const initSync = setInterval(() => {
+  tries++;
+  if (syncCloud() || tries > 20) {
+    if (tries > 20) cloudChecked = true;
+    clearInterval(initSync);
+  }
+}, 300);
+setInterval(save, 5000);
 const fmt=n=>{if(n<1000)return'$'+Math.floor(n);let u=['K','M','B','T'],i=-1;while(n>=1000&&i<3){n/=1000;i++}return'$'+n.toFixed(2)+u[i]};
 const mult=()=>(1 + st.p*0.5 + st.refs*0.1)*(st.bst>0?2:1);
 const inc=()=>ITEMS.reduce((a,x)=>a+x.inc*(st.cnt[x.id]||0),0)*mult();
