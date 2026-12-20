@@ -230,7 +230,7 @@ const save = () => {
     }).then(async r => {
       const lbl = document.getElementById('userLabel');
       if (r.ok) {
-        lbl.textContent = '👤 ' + (u.first_name || 'Player') + ' ✅';
+        lbl.textContent = '👤 ' + (u.first_name || 'Player');
       } else {
         const err = await r.text();
         lbl.textContent = '❌ ' + r.status + ': ' + err.slice(0, 35);
