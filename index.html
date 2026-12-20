@@ -232,14 +232,15 @@ function pushToCloud() {
       'Content-Type': 'application/json',
       'Prefer': 'resolution=merge-duplicates'
     },
-    body: JSON.stringify({
-      user_id: String(u.id),
-      username: u.username || u.first_name || 'Player',
-      balance: Math.floor(st.m || 0),
-      prestige: st.p || 0,
-      data: st,
-      updated_at: new Date().toISOString()
-    })
+       body: JSON.stringify({
+     user_id: String(u.id),
+     username: u.username || u.first_name || 'Player',
+     balance: Math.floor(st.m || 0),
+     prestige: st.p || 0,
+     invited_by: st.invBy || null,
+     data: st,
+     updated_at: new Date().toISOString()
+   })
   }).then(r => {
     if (r.ok) document.getElementById('userLabel').textContent = '👤 ' + (u.first_name || 'Player');
   }).catch(() => {});
@@ -257,21 +258,42 @@ function pullFromCloud(isFirst) {
   const u = getTgUser();
   if (!u || !u.id) return false;
   if (isFirst) document.getElementById('userLabel').textContent = '👤 ' + (u.first_name || 'Player');
-  fetch(`${SB_URL}/rest/v1/saves?user_id=eq.${u.id}&select=data`, {
+  fetch(`${SB_URL}/rest/v1/saves?user_id=eq.${u.id}&select=data,invited_by`, {
     headers: { 'apikey': SB_KEY }
   })
   .then(r => r.json())
   .then(rows => {
-    if (rows && rows[0] && rows[0].data) {
+    const isNewUser = !rows || rows.length === 0;
+    if (!isNewUser && rows[0].data) {
       const c = rows[0].data;
       const cloudScore = (c.p || 0) * 1e18 + (c.tot || 0);
       const localScore = (st.p || 0) * 1e18 + (st.tot || 0);
       if (cloudScore > localScore) {
         st = { ...st, ...c };
         try { localStorage.setItem('ct_tma_v1', JSON.stringify(st)); } catch(e) {}
-        render();
+      }
+    } else if (isNewUser && !st.invBy) {
+      const startParam = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.start_param) || new URLSearchParams(window.location.search).get('tgWebAppStartParam') || '';
+      if (startParam.startsWith('ref_')) {
+        const refId = startParam.slice(4);
+        if (refId && refId !== String(u.id)) {
+          st.invBy = refId;
+          st.m += 500;
+          st.tot += 500;
+        }
       }
     }
+    fetch(`${SB_URL}/rest/v1/saves?invited_by=eq.${u.id}&select=user_id`, {
+      headers: { 'apikey': SB_KEY }
+    })
+    .then(r => r.json())
+    .then(refs => {
+      if (Array.isArray(refs)) {
+        st.refs = refs.length;
+        render();
+      }
+    }).catch(() => {});
+    render();
     if (isFirst) {
       cloudChecked = true;
       pushToCloud();
